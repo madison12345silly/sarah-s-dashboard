@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-hot-pink: var(--c-hot-pink);
+  --color-bubblegum: var(--c-bubblegum);
+  --color-sunshine: var(--c-sunshine);
+  --color-tangerine: var(--c-tangerine);
+  --color-pool: var(--c-pool);
+  --color-lime: var(--c-lime);
+  --color-accent: var(--c-accent);
+  --color-accent-hover: var(--c-accent-hover);
+  --color-link: var(--c-link);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-glitter-base: var(--c-glitter-base);
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-field: var(--c-field);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-out: var(--c-out);
+  --color-out-soft: var(--c-out-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-ok: var(--c-ok);
+  --color-ok-soft: var(--c-ok-soft);
+  --font-sans: var(--font-body), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display), var(--font-body), ui-rounded, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Playful rounded font for headings only; body text stays plain for all-day reading. */
+h1,
+h2,
+.font-heading {
+  font-family: var(--font-heading);
+  letter-spacing: 0.005em;
+}
+
+/* Numbers line up in every table and figure (both fonts have equal-width digits; tnum where supported). */
+.num,
+td,
+th,
+input[type="number"],
+input[type="time"],
+input[type="date"] {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-link);
+  outline-offset: 2px;
+}
+td:focus-visible,
+th:focus-visible {
+  outline-offset: -3px;
+}
+.on-glitter :focus-visible {
+  outline-color: var(--color-sunshine);
+}
+
+/* ─── Glitter (header and sidebar) ─────────────────────────────────────────── */
+.glitter {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  background-color: var(--color-glitter-base);
+  background-image:
+    linear-gradient(115deg, rgb(255 255 255 / 0.1), transparent 35%, rgb(255 255 255 / 0.08) 60%, transparent 80%),
+    var(--tex-glitter);
+  background-size: 100% 100%, 128px 128px;
+  text-shadow: 0 1px 2px rgb(70 0 35 / 0.55);
+}
+.glitter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--tex-sparkles), var(--tex-sparkles);
+  background-size: 128px 128px, 192px 192px;
+  background-position: 0 0, 61px 37px;
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  0% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+  100% { opacity: 0.5; background-position: 0 0, 64px 40px; }
+}
+
+/* ─── Buttons: pink with a shimmer on hover ────────────────────────────────── */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 0.45) 45%, rgb(255 230 120 / 0.35) 52%, transparent 70%);
+  transform: translateX(-120%);
+}
+.btn-shimmer:hover::before,
+.btn-shimmer:focus-visible::before {
+  animation: shimmer 0.9s ease-out;
+}
+@keyframes shimmer {
+  to { transform: translateX(120%); }
+}
+
+/* ─── Status patterns: shape as well as color, so status never relies on hue ─ */
+.status-missing {
+  color: var(--color-danger);
+  background: repeating-linear-gradient(135deg, var(--color-danger-soft) 0 8px, #ffe0db 8px 12px);
+  box-shadow: inset 0 0 0 2px var(--color-danger);
+}
+.status-conflict {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  box-shadow: inset 0 0 0 2px var(--color-danger), inset 0 0 0 4px #fff, inset 0 0 0 5px var(--color-danger);
+}
+.status-out {
+  color: var(--color-out);
+  background: repeating-linear-gradient(45deg, var(--color-out-soft) 0 6px, #e1e6ed 6px 8px);
+}
+
+/* Anyone who asks their device for less motion gets none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

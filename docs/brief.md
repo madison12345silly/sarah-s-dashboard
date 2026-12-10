@@ -126,6 +126,8 @@ Point out anything that's duplicated, unused, or contradictory between the workb
 - App shell: navigation that holds every section, so there are no orphan pages.
 - Screens to view and edit Staff and Clients, with validation.
 
+- **Design approval:** show three screens (login, the main layout, and a sample schedule) for the owner or the client to approve before building out the rest of the app.
+
 **Phase 2: Weekly schedule builder**
 - A/B rotation templates.
 - "Start a new week" from a template using the Monday date. Never overwrite an existing week.
@@ -183,3 +185,17 @@ After each phase, check the numbers against the spreadsheets. For at least one r
 ## Before you start
 
 Use plan mode for Phase 0. If something here conflicts with what the exports show, trust the exports and tell me what was different.
+
+
+### Design update (owner request, 2026-12-10): summer glitter theme
+
+This replaces the earlier "one neutral palette plus one accent / no decoration" rules. The parts kept are marked.
+
+- **Colors:** hot pink and bubblegum pink, with sunshine yellow, tangerine, pool blue and lime as accents.
+- **Glitter:** a real glitter texture on the header and sidebar.
+- **Fonts and buttons:** a playful rounded font for headings, and pink buttons that shimmer on hover.
+- **Summer pictures:** suns, popsicles and beach balls on the login screen and on pages that don't have anything in them yet.
+- **Confetti:** a quick burst when a week hits 100% coverage or the weekly checklist is all done.
+- **Kept:** schedules, tables and reports stay on white or pale blush with dark text. The colors for missing coverage, conflicts and staff who are out stay different from the brand pinks, so a problem never blends into the theme. Animations turn off when the device is set to reduce motion. WCAG AA contrast still applies.
+
+App name (owner request, 2026-12-10): the app is called **Sarah's Dashboard**. The name is set in `src/theme.ts`.
