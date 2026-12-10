@@ -23,7 +23,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", roles: M, phase: 4, summary: "Weekly operations: coverage, conflicts, workload and the setup checklist." },
       { href: "/coverage", label: "Daily coverage", roles: M, phase: 3, summary: "Who is where in each block today, and which sessions have no RBT." },
-      { href: "/schedule", label: "Weekly schedule", roles: M, phase: 2, preview: true, summary: "Build a week from the A/B template and assign RBTs to each session." },
+      { href: "/schedule", label: "Weekly schedule", roles: M, phase: 1, summary: "Build a week from the A/B template and assign RBTs to each session." },
       { href: "/adjustments", label: "Adjustments", roles: M, phase: 3, summary: "One-off changes to this week's schedule." },
       { href: "/time-off", label: "Staff time off", roles: M, phase: 3, summary: "Staff time off and attendance codes, entered by the administrator." },
       { href: "/calendar", label: "Clinic calendar", roles: M, phase: 3, summary: "Holidays and closures. 2026 dates are already loaded." },
