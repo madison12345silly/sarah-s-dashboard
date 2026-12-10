@@ -52,7 +52,7 @@ async function Week({ params }: { params: PageProps<"/schedule/[weekStart]">["pa
       </>
     );
   }
-  const { week, rows, staff } = data;
+  const { week, rows, staff, outs } = data;
   const closed = week.status === "closed";
   return (
     <>
@@ -74,6 +74,7 @@ async function Week({ params }: { params: PageProps<"/schedule/[weekStart]">["pa
             staff={staff}
             allowStatuses
             readOnly={closed}
+            outs={outs}
             save={saveSessionCell}
           />
         )}

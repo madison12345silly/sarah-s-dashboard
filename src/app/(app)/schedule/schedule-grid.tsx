@@ -4,7 +4,7 @@ import { Grid } from "@/components/grid";
 import { td, tdFirst, th, thFirst } from "@/components/grid-styles";
 import { useConfetti } from "@/components/confetti";
 import { time12 } from "@/lib/format";
-import { BLOCKS, evaluate, pickerOptions, STATUS_LABELS, type SessionInfo, type StaffInfo } from "@/lib/schedule/rules";
+import { BLOCKS, evaluate, pickerOptions, STATUS_LABELS, type SessionInfo, type StaffInfo, type StaffOut } from "@/lib/schedule/rules";
 import type { GridRow } from "@/lib/schedule/model";
 import type { SaveResult } from "./actions";
 
@@ -16,12 +16,16 @@ type Props = {
   /** Week mode offers statuses (client cancelled, …); rotation mode doesn't. */
   allowStatuses: boolean;
   readOnly?: boolean;
+  /** Staff time off for these days (blocking codes only). */
+  outs?: StaffOut[];
   save: (cellId: string, value: string) => Promise<SaveResult>;
 };
 
 const valueOf = (s: SessionInfo) => (s.status ? `status:${s.status}` : s.staffId ?? "");
 
-export function ScheduleGrid({ label, days, rows, staff, allowStatuses, readOnly, save }: Props) {
+const NO_OUTS: StaffOut[] = [];
+
+export function ScheduleGrid({ label, days, rows, staff, allowStatuses, readOnly, outs = NO_OUTS, save }: Props) {
   // Local copy of every session so problems update the moment a cell changes.
   const [sessions, setSessions] = useState(() => new Map(rows.flatMap((r) => r.cells.filter((c) => c !== null).map((c) => [c!.id, c!.session]))));
   const [editing, setEditing] = useState<string | null>(null);
@@ -30,7 +34,7 @@ export function ScheduleGrid({ label, days, rows, staff, allowStatuses, readOnly
   const [, startTransition] = useTransition();
   const all = useMemo(() => [...sessions.values()], [sessions]);
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
-  const result = useMemo(() => evaluate(all, staffById), [all, staffById]);
+  const result = useMemo(() => evaluate(all, staffById, outs), [all, staffById, outs]);
   const fire = useConfetti();
   const celebrated = useRef(false);
   const perfect = result.needed > 0 && result.missing === 0 && result.conflicts === 0;
@@ -128,6 +132,7 @@ export function ScheduleGrid({ label, days, rows, staff, allowStatuses, readOnly
                               session={s}
                               sessions={all}
                               staff={staff}
+                              outs={outs}
                               allowStatuses={allowStatuses}
                               label={`RBT for ${where}`}
                               nameOf={nameOf}
@@ -210,9 +215,9 @@ function describe(state: ReturnType<typeof evaluate>["cells"] extends Map<string
  * value in some browsers) wait for Enter or leaving the cell, so arrowing through names doesn't save each one.
  */
 function CellPicker({
-  session, sessions, staff, allowStatuses, label, nameOf, onCommit, onCancel,
+  session, sessions, staff, outs, allowStatuses, label, nameOf, onCommit, onCancel,
 }: {
-  session: SessionInfo; sessions: SessionInfo[]; staff: StaffInfo[]; allowStatuses: boolean; label: string;
+  session: SessionInfo; sessions: SessionInfo[]; staff: StaffInfo[]; outs: StaffOut[]; allowStatuses: boolean; label: string;
   nameOf: (id: string) => string; onCommit: (v: string) => void; onCancel: () => void;
 }) {
   const original = valueOf(session);
@@ -225,7 +230,7 @@ function CellPicker({
     if (v === null || v === original) onCancel();
     else onCommit(v);
   };
-  const { eligible, unavailable } = useMemo(() => pickerOptions(session, sessions, staff), [session, sessions, staff]);
+  const { eligible, unavailable } = useMemo(() => pickerOptions(session, sessions, staff, outs), [session, sessions, staff, outs]);
   const current = session.staffId;
   const currentListed = !current || eligible.some((e) => e.staff.id === current) || unavailable.some((u) => u.staff.id === current);
   const hrs = (h: number) => (h ? ` · ${round(h)} h` : "");

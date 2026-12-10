@@ -11,6 +11,9 @@ export type NavItem = {
   /** Has a design preview page instead of a placeholder. */
   preview?: boolean;
 };
+/** Phases delivered so far: their screens are live. */
+export const LIVE_THROUGH = 3;
+
 export type NavGroup = { label: string; items: NavItem[] };
 
 // The dashboard is for the clinic administrator only (owner decision, 2026-12-11).

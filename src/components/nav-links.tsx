@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavGroup } from "@/lib/nav";
+import { LIVE_THROUGH, type NavGroup } from "@/lib/nav";
 
 export function NavLinks({ groups }: { groups: NavGroup[] }) {
   const path = usePathname();
@@ -23,7 +23,7 @@ export function NavLinks({ groups }: { groups: NavGroup[] }) {
                     }`}
                   >
                     <span>{i.label}</span>
-                    {i.phase > 1 && <span title={i.preview ? "Design preview" : undefined} className={`text-[11px] ${current ? "text-muted" : "text-white/85"}`}>{i.preview ? "Preview" : `Phase ${i.phase}`}</span>}
+                    {i.phase > LIVE_THROUGH && <span title={i.preview ? "Design preview" : undefined} className={`text-[11px] ${current ? "text-muted" : "text-white/85"}`}>{i.preview ? "Preview" : `Phase ${i.phase}`}</span>}
                   </Link>
                 </li>
               );

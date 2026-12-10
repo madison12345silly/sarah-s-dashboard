@@ -4,8 +4,48 @@ The scheduling and attendance app for the clinic. It replaces the Client tracker
 tracker and the "3 session day" workbooks.
 
 Built with Next.js (App Router), TypeScript, Tailwind, and Supabase (Postgres, Auth, Row Level
-Security). It deploys to Vercel. Read [SECURITY.md](SECURITY.md) before you put real data anywhere.
+Security). Hosting isn't chosen yet: it runs anywhere Next.js runs (Vercel or another host). Read
+[SECURITY.md](SECURITY.md) before you put real data anywhere: client data needs a host with a signed
+HIPAA business associate agreement (BAA).
 The full brief is in [docs/brief.md](docs/brief.md).
+
+## Current state (December 2026)
+
+Phases 0–3 of the brief are built. Only the clinic administrator signs in; RBTs get the schedule as a
+PDF. Clients are stored by code only (e.g. KaLo), never by name.
+
+| Screen | What it does |
+|---|---|
+| **Daily coverage** | One day at a glance: coverage %, sessions with no RBT (assign one in place), anyone booked while out, free RBTs per block, and who is where in each block. |
+| **Weekly schedule** | Start a week from the Week A / Week B rotation (never overwrites a week). Spreadsheet-style grid: pick an RBT per session from those who can take it; live coverage, missing and conflict counts. Download a PDF for the whole team, every RBT, or one RBT. |
+| **Rotation templates** | The usual RBT for each session in Week A and Week B. |
+| **Adjustments** | One-off changes for a week: new times, client out / cancelled / scheduled out, second sessions. Each can be removed to put the session back. |
+| **Staff time off** | Time off and staff attendance codes, all day or part of a day, over a date range. Anyone out is flagged on the schedule and skipped by the RBT picker. |
+| **Clinic calendar** | Holidays and closures. Adding a closure marks that day's sessions Clinic closed, also in weeks already started; removing it restores them. |
+| **Staff, Clients** | Staff details, availability and credentials; clients by code with their session times. |
+| **Admin** | Invite another administrator, remove access, clinic settings. |
+
+Conflict rules: inactive or in training, not working that day or block, home session without a
+home-capable RBT, Tricare needed, out (time off), double-booked, and over weekly maximum hours.
+
+Coming next: Phase 4 (weekly operations dashboard, workload), Phase 5 (client and staff attendance,
+reports, credential tracking, CSV export) and Phase 6 (historical import and the admin guide). Those
+menu items show their phase and a placeholder until then.
+
+### Project layout
+
+- `src/app/(app)/` – the signed-in screens (one folder per menu item)
+- `src/app/login`, `src/app/auth` – sign in, invites, password reset
+- `src/components/` – shared UI: forms, grid, page header, confetti, summer pictures
+- `src/theme.ts`, `src/app/globals.css`, `public/theme/` – the summer glitter design
+- `src/lib/schedule/` – scheduling rules, daily coverage and the PDF (pure, unit-tested)
+- `src/lib/data/` – server-side database reads
+- `src/lib/validation/` – form rules
+- `supabase/migrations/` – database schema, Row Level Security, functions
+- `scripts/` – spreadsheet importers and the Docker-free local stack
+- `tests/unit`, `tests/db` – logic tests and database/RLS tests
+- `docs/brief.md` – the brief and every owner decision since; `docs/data-map.md` – how the
+  spreadsheets map to the app
 
 ## Run it locally
 

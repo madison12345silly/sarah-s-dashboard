@@ -12,7 +12,7 @@ export type SaveResult = { ok: true } | { ok: false; message: string };
 
 const denied = { ok: false, message: "Only the administrator can change the schedule." } as const;
 const uuid = z.uuid();
-const statusValue = z.enum(["client_cancelled", "client_out", "no_auth", "clinic_closed"]);
+const statusValue = z.enum(["client_cancelled", "client_out", "no_auth", "clinic_closed", "scheduled_out"]);
 
 /** Never return or log database error text: it can echo client data. */
 function failure(e: { code?: string; message?: string }): SaveResult {

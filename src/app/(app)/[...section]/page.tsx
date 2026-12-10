@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { findNavItem } from "@/lib/nav";
+import { findNavItem, LIVE_THROUGH } from "@/lib/nav";
 import { PageHeader } from "@/components/ui";
 import { SummerScene } from "@/components/summer";
 
@@ -17,7 +17,7 @@ export default function SectionPlaceholder({ params }: PageProps<"/[...section]"
 async function Placeholder({ params }: { params: PageProps<"/[...section]">["params"] }) {
   const { section } = await params;
   const item = findNavItem("/" + section.join("/"));
-  if (!item || item.phase === 1) notFound();
+  if (!item || item.phase <= LIVE_THROUGH) notFound();
   await requireRole(...item.roles);
   return (
     <>

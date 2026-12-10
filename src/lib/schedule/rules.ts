@@ -165,4 +165,5 @@ export const STATUS_LABELS: Record<string, string> = {
   client_out: "Client out",
   no_auth: "No auth",
   clinic_closed: "Clinic closed",
+  scheduled_out: "Client scheduled out",
 };

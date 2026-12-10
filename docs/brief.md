@@ -217,3 +217,14 @@ The dashboard is only for Sarah, the clinic administrator. RBTs and other staff 
 - **"How client names show" no longer applies,** so that setting was removed from the screens.
 - **Imports:** the spreadsheet importers match names through a local, gitignored name → code map. Names are never written to the database.
 - **This replaces** the brief's client-name display setting, since every view now shows codes.
+
+## Phase 2–3 decisions (owner, 2026-12-11)
+
+- **Usual session times:** 8–12, 1–3 and 3–5. The schedule groups sessions into AM / Midday / PM
+  by the time they start (before 12, 12–3, from 3).
+- **Madison** is an assistant trainer and RBT, so she takes sessions. The sheet still flags her as
+  "Exclude while training"; the `staffNotInTraining` import override clears that.
+- **Clinic closures** update weeks already started (draft weeks only). Removing a closure brings
+  back the rotation's RBT.
+- **Time off** is entered by the administrator, with the staff code set. Codes that block the
+  schedule make the person "out": their sessions show as conflicts and the picker skips them.
