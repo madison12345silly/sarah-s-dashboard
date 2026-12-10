@@ -88,13 +88,11 @@ export const staffPrivateSchema = z.object({
 
 export const clientSchema = z
   .object({
-    first_name: requiredText(60, "First name"),
-    last_name: optionalText(60, "Last name"),
+    // Clients are stored by code only (e.g. KaLo), never by name.
     display_initials: z.preprocess(
       (v) => (typeof v === "string" ? v.trim() : ""),
-      z.string().regex(/^[A-Za-z0-9.'-]{0,10}$/, "Use up to 10 letters or numbers, no spaces").transform((v) => (v ? v : null)),
+      z.string().min(1, "Client code is required").regex(/^[A-Za-z0-9.'-]{1,10}$/, "Use up to 10 letters or numbers, no spaces"),
     ),
-    aliases,
     is_active: checkbox,
     location: z.enum(["clinic", "home"], { error: "Pick a location" }),
     service_start: optionalDate("Service start"),

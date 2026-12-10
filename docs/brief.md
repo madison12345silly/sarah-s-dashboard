@@ -209,3 +209,11 @@ The dashboard is only for Sarah, the clinic administrator. RBTs and other staff 
 - Scheduler and admin are the same person, so there is no separate scheduler role.
 - **Phase 4:** the staff "My Schedule" view is dropped. **Phase 2** adds a downloadable PDF of the weekly schedule table instead (whole team, or one RBT), for Sarah to send to staff.
 - The RLS tests now check that RBT, scheduler and unlinked logins read nothing in any table and change nothing, and that every table has the admin-only policy.
+
+## Client codes instead of names (owner decision, 2026-12-11)
+
+- **Clients only:** the dashboard stores no client names. Each client is identified by the clinic's code: the first two letters of the first name plus the first two of the last name, e.g. KaLo. When two clients would clash, the first-name part gets longer (KapWi, KoWi). The owner provides the real codes.
+- **Staff names stay,** because they aren't health information and the PDFs sent to RBTs need them.
+- **"How client names show" no longer applies,** so that setting was removed from the screens.
+- **Imports:** the spreadsheet importers match names through a local, gitignored name → code map. Names are never written to the database.
+- **This replaces** the brief's client-name display setting, since every view now shows codes.

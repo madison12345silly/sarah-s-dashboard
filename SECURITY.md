@@ -41,10 +41,16 @@ their role in the app. Treat them as admins and list them here too.
 - **The audit log** records who changed which fields and when. It never records the values.
 - **No client data in logs.** Database error text is never shown or logged; the app maps errors to
   plain messages. Don't add `console.log` calls that print rows, and don't add analytics.
-- **Client name display** (Settings) can be set to initials for screens that others might see.
-- **Downloaded schedule PDFs contain client names** (in the display format chosen in Settings).
-  Send them only through channels approved for client information, and only to the RBTs who need
-  them. Once a PDF leaves the app, the app can't protect it.
+- **No client names are stored.** Each client is identified only by the clinic's code (e.g. KaLo).
+  The database refuses name fields (`clients_no_names`), and the code is required and unique.
+  This reduces risk, but codes built from names, together with dates of service, can still identify a
+  child. Treat the database as PHI and keep the hosting BAA requirement above.
+- **The name → code map** (`data-import/client-codes.json`) exists only on the machine that ran the
+  import, for matching later spreadsheet imports. It's gitignored and must never be uploaded. Delete
+  it once the imports are finished.
+- **Downloaded schedule PDFs** show client codes and RBT names. Send them only to the RBTs who need
+  them, through channels the clinic approves for client information. Once a PDF leaves the app,
+  the app can't protect it.
 
 ## Data files
 

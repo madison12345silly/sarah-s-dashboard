@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "vitest run tests/db",
-    "import:people": "tsx --env-file=.env.local scripts/import-people.ts"
+    "import:people": "tsx --env-file=.env.local scripts/import-people.ts",
+    "import:rotation": "tsx --env-file=.env.local scripts/import-rotation.ts"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",

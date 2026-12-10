@@ -1,6 +1,5 @@
 "use server";
 import { redirect } from "next/navigation";
-import { assignInitials } from "@/lib/format";
 import { refresh } from "next/cache";
 import { getCurrentUser, isManager } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +12,7 @@ const failed = (e: { code?: string; message?: string } | null): FormState =>
   e?.code === "42501"
     ? denied
     : e?.code === "23505" && /display_initials/.test(e.message ?? "")
-      ? { status: "error", fieldErrors: { display_initials: "Another active client already shows as these initials" } }
+      ? { status: "error", fieldErrors: { display_initials: "Another client already has this code" } }
       : { status: "error", message: "The change couldn't be saved. Try again." };
 
 async function managerClient() {
@@ -26,14 +25,6 @@ export async function saveClient(id: string | null, _: FormState, data: FormData
   if (!supabase) return denied;
   const parsed = clientSchema.safeParse(formObject(data));
   if (!parsed.success) return { status: "error", fieldErrors: issuesToFieldErrors(parsed.error) };
-  if (parsed.data.is_active && !parsed.data.display_initials) {
-    // Give the client the clinic's code (KaLo), longer if another active client already has it.
-    let others = supabase.from("clients").select("display_initials").eq("is_active", true).not("display_initials", "is", null);
-    if (id) others = others.neq("id", id);
-    const { data: taken } = await others;
-    const code = assignInitials([{ id: "new", first: parsed.data.first_name, last: parsed.data.last_name }], (taken ?? []).map((t) => t.display_initials as string));
-    parsed.data.display_initials = code.get("new") ?? null;
-  }
   if (id) {
     const { data: row, error } = await supabase.from("clients").update(parsed.data).eq("id", id).select("id").maybeSingle();
     if (error) return failed(error);

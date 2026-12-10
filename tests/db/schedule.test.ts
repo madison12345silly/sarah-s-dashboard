@@ -23,8 +23,8 @@ d("start_week and the schedule tables", () => {
     await db.query(`update public.staff set is_active = false where id = $1`, [rbtLeft]);
 
     const c = await db.query(
-      `insert into public.clients (first_name, last_name, location, service_end) values
-        ('Pat', 'Doe', 'clinic', null), ('Lee', 'Roe', 'home', '2027-01-06'), ('Ash', 'Moe', 'clinic', null) returning id`,
+      `insert into public.clients (display_initials, location, service_end) values
+        ('PaDo', 'clinic', null), ('LeRo', 'home', '2027-01-06'), ('AsMo', 'clinic', null) returning id`,
     );
     const [pat, lee, ash] = c.rows.map((r) => r.id);
     const sl = await db.query(

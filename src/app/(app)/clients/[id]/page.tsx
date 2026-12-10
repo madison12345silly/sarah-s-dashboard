@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { clientName, time12, weekdaysLabel } from "@/lib/format";
+import { time12, weekdaysLabel } from "@/lib/format";
 import { PageHeader, TableSkeleton } from "@/components/ui";
 import { ClientForm, EMPTY_SLOT, SlotForm } from "../client-forms";
 import { saveClient, saveSlot } from "../actions";
@@ -23,7 +23,6 @@ async function EditClient({ params }: { params: PageProps<"/clients/[id]">["para
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  // The edit screen always shows the full name; lists, schedules and PDFs follow the name setting.
   const [{ data: c }, { data: slots }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).maybeSingle(),
     supabase.from("client_session_slots").select("*, client_slot_overrides(weekday, start_time, end_time)").eq("client_id", id).order("sort"),
@@ -34,7 +33,7 @@ async function EditClient({ params }: { params: PageProps<"/clients/[id]">["para
   return (
     <>
       <PageHeader
-        title={clientName(c.first_name, c.last_name, "full")}
+        title={c.display_initials}
         description={
           activeSlots.length
             ? activeSlots.map((s) => `${s.label ? s.label + " " : ""}${time12(s.default_start)}–${time12(s.default_end)} ${weekdaysLabel(s.weekdays)}`).join(" · ")

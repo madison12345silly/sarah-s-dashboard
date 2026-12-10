@@ -17,7 +17,7 @@ d("row level security", () => {
     [staffIdA, staffIdB] = s.rows.map((r) => r.id);
     await db.query(`insert into public.staff_private (staff_id, cert_number) values ($1, 'X-1'), ($2, 'X-2')`, [staffIdA, staffIdB]);
     await db.query(`insert into public.credentials (staff_id, type, expires_on) values ($1, 'RBT', '2027-01-01'), ($2, 'RBT', '2027-01-01')`, [staffIdA, staffIdB]);
-    const c = await db.query(`insert into public.clients (first_name, last_name) values ('Test', 'Client') returning id`);
+    const c = await db.query(`insert into public.clients (display_initials) values ('TeCl') returning id`);
     clientId = c.rows[0].id;
     await db.query(`insert into public.client_session_slots (client_id, default_start, default_end) values ($1, '08:00', '12:00')`, [clientId]);
     admin = await makeUser(db, "admin");
@@ -75,7 +75,7 @@ d("row level security", () => {
       expect((await db.query(`update public.profiles set role = 'admin' where user_id = $1`, [uid])).rowCount).toBe(0);
       expect((await db.query(`delete from public.staff`)).rowCount).toBe(0);
       await db.query("savepoint s");
-      await expect(db.query(`insert into public.clients (first_name) values ('Sneaky')`)).rejects.toThrow(/row-level security/);
+      await expect(db.query(`insert into public.clients (display_initials) values ('SnKy')`)).rejects.toThrow(/row-level security/);
       await db.query("rollback to savepoint s");
     });
     const after = await db.query(`select role from public.profiles where user_id = $1`, [who()]);
@@ -121,11 +121,21 @@ d("row level security", () => {
     expect(r.rows).toEqual([]);
   });
 
-  it("formats client names per the display setting", async () => {
-    const r = await db.query(`select public.format_client_name('Avery','Lane','full') a,
-      public.format_client_name('Avery','Lane','first_last_initial') b, public.format_client_name('Avery','Lane','initials') c,
-      public.format_client_name('Avery',null,'first_last_initial') d, public.format_client_name('Ja''Nae','O''Neil','initials') e,
-      public.format_client_name('Avery','Lane','initials','AvL2') f, public.format_client_name('Avery','Lane','full','AvL2') g`);
-    expect(r.rows[0]).toEqual({ a: "Avery Lane", b: "Avery L.", c: "AvLa", d: "Avery", e: "JaOn", f: "AvL2", g: "Avery Lane" });
+  it("stores clients by code only: names can't be saved and codes are unique", async () => {
+    await db.query("begin");
+    await db.query("savepoint s");
+    await expect(db.query(`insert into public.clients (display_initials, first_name) values ('AvLa', 'Avery')`)).rejects.toThrow(/clients_no_names/);
+    await db.query("rollback to savepoint s");
+    await expect(db.query(`insert into public.clients (display_initials, is_active) values ('tecl', false)`)).rejects.toThrow(/duplicate key/);
+    await db.query("rollback to savepoint s");
+    await expect(db.query(`insert into public.clients (location) values ('clinic')`)).rejects.toThrow(/display_initials/);
+    await db.query("rollback to savepoint s");
+    await expect(db.query(`update public.client_session_slots set legacy_name = 'Avery PM'`)).rejects.toThrow(/slots_no_sheet_names/);
+    await db.query("rollback");
+  });
+
+  it("generates the clinic's code format in SQL", async () => {
+    const r = await db.query(`select public.initials_code('Ja''Nae', 'O''Neil') a, public.initials_code('avery', null) b`);
+    expect(r.rows[0]).toEqual({ a: "JaOn", b: "Av" });
   });
 });

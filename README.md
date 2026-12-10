@@ -45,7 +45,9 @@ From then on, admins invite everyone else from **Admin → Users**.
 2. Name matches the importer can't work out go in `data-import/overrides.json`.
 3. `npm run import:people -- --dry-run` checks everything without writing anything.
 4. `npm run import:people` writes staff, clients and sessions in one transaction. It refuses to run
-   if there are already staff or clients.
+   if there are already staff or clients. Clients are stored by code only (e.g. KaLo). The
+   name → code map goes to `data-import/client-codes.json`, which stays local.
+5. `npm run import:rotation` loads the Week A and Week B rotation, using that map.
 
 The command prints counts only. Names and the list of problems go to `data-import/import-report.md`.
 

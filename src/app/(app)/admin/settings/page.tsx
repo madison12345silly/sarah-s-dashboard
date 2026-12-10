@@ -24,7 +24,7 @@ export default function SettingsPage() {
 async function Settings() {
   await requireRole("admin");
   const supabase = await createClient();
-  const { data, error } = await supabase.from("settings").select("clinic_name, attendance_goal, client_name_display").single();
+  const { data, error } = await supabase.from("settings").select("clinic_name, attendance_goal").single();
   if (error || !data) return <ErrorNotice>Settings couldn&apos;t be loaded. Refresh the page.</ErrorNotice>;
   return <SettingsForm action={saveSettings} s={{ ...data, attendance_goal: Number(data.attendance_goal) }} />;
 }

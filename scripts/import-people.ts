@@ -2,6 +2,8 @@
 //   npm run import:people -- --dry-run   build and write the report only
 //   npm run import:people                 insert into DATABASE_URL (refuses if staff or clients already exist)
 // Prints counts only. Names go to data-import/import-report.md, never to the console.
+// Client names are never stored: each client gets the clinic's code (KaLo), and the name → code map is
+// written to data-import/client-codes.json (gitignored) for later imports.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
@@ -62,26 +64,35 @@ if (dryRun) process.exit(0);
           await db.query("insert into public.credentials (staff_id, type, required, expires_on) values ($1,$2,$3,$4)", [id, c.type, c.required, c.expires_on]);
     }
 
-    // The clinic's short codes (KaLo), unique among active clients.
-    const codes = assignInitials(clients.flatMap((c, i) => (c.is_active ? [{ id: String(i), first: c.first_name, last: c.last_name }] : [])));
+    // Clients are stored by code only (KaLo). Names stay in the local, gitignored name → code map.
+    const active = assignInitials(clients.flatMap((c, i) => (c.is_active ? [{ id: String(i), first: c.first_name, last: c.last_name }] : [])));
+    const codes = new Map([
+      ...active,
+      ...assignInitials(clients.flatMap((c, i) => (!c.is_active ? [{ id: String(i), first: c.first_name, last: c.last_name }] : [])), active.values()),
+    ]);
+    const map = { names: {} as Record<string, string>, sessions: {} as Record<string, { code: string; label: string }> };
     for (const [idx, c] of clients.entries()) {
+      const code = codes.get(String(idx))!;
+      for (const n of [[c.first_name, c.last_name].filter(Boolean).join(" "), ...c.aliases]) map.names[n] = code;
+      for (const sl of c.slots) if (sl.legacy_name) map.sessions[sl.legacy_name] = { code, label: sl.label };
       const { rows } = await db.query(
-        `insert into public.clients (first_name, last_name, display_initials, aliases, is_active, location, service_start, service_end, end_reason, weekly_hour_limit, notes)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
-        [c.first_name, c.last_name, codes.get(String(idx)) ?? null, c.aliases, c.is_active, c.location, c.service_start, c.service_end, c.end_reason, c.weekly_hour_limit, c.notes],
+        `insert into public.clients (display_initials, is_active, location, service_start, service_end, end_reason, weekly_hour_limit, notes)
+         values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+        [code, c.is_active, c.location, c.service_start, c.service_end, c.end_reason, c.weekly_hour_limit, c.notes],
       );
       for (const s of c.slots) {
         const slot = await db.query(
-          `insert into public.client_session_slots (client_id, label, legacy_name, default_start, default_end, weekdays, location, is_active, sort)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
-          [rows[0].id, s.label, s.legacy_name, s.default_start, s.default_end, s.weekdays, s.location, s.is_active, s.sort],
+          `insert into public.client_session_slots (client_id, label, default_start, default_end, weekdays, location, is_active, sort)
+           values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+          [rows[0].id, s.label, s.default_start, s.default_end, s.weekdays, s.location, s.is_active, s.sort],
         );
         for (const o of s.overrides)
           await db.query("insert into public.client_slot_overrides (slot_id, weekday, start_time, end_time) values ($1,$2,$3,$4)", [slot.rows[0].id, o.weekday, o.start_time, o.end_time]);
       }
     }
     await db.query("commit");
-    console.log("Imported.");
+    writeFileSync(join(dir, "client-codes.json"), JSON.stringify(map, null, 2) + "\n");
+    console.log("Imported. Client name → code map: data-import/client-codes.json (local only, never commit or upload).");
   } catch (e) {
     await db.query("rollback");
     // Error text from Postgres can echo values; print only the message class.

@@ -47,14 +47,20 @@ describe("staff validation", () => {
 });
 
 describe("client validation", () => {
-  it("requires a first name and orders service dates", () => {
-    const r = clientSchema.safeParse(fd([["first_name", ""], ["location", "clinic"], ["service_start", "2026-10-19"], ["service_end", "2026-10-01"]]));
+  it("requires a client code and orders service dates", () => {
+    const r = clientSchema.safeParse(fd([["display_initials", ""], ["location", "clinic"], ["service_start", "2026-10-19"], ["service_end", "2026-10-01"]]));
     const e = issuesToFieldErrors(r.error!);
-    expect(e.first_name).toMatch(/required/);
+    expect(e.display_initials).toMatch(/required/);
     expect(e.service_end).toMatch(/before the start/);
   });
+  it("accepts a code, never a name field", () => {
+    const r = clientSchema.safeParse(fd([["display_initials", " KapWi "], ["first_name", "Should be ignored"], ["location", "clinic"]]));
+    expect(r.success && r.data.display_initials).toBe("KapWi");
+    expect(r.success && "first_name" in r.data).toBe(false);
+    expect(issuesToFieldErrors(clientSchema.safeParse(fd([["display_initials", "Ka Lo"], ["location", "clinic"]])).error!).display_initials).toMatch(/no spaces/);
+  });
   it("rejects an unknown location", () => {
-    const r = clientSchema.safeParse(fd([["first_name", "A"], ["location", "moon"]]));
+    const r = clientSchema.safeParse(fd([["display_initials", "AvLa"], ["location", "moon"]]));
     expect(issuesToFieldErrors(r.error!).location).toBeTruthy();
   });
 });

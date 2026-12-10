@@ -57,7 +57,6 @@ export async function saveSettings(_: FormState, data: FormData): Promise<FormSt
         (v) => (String(v ?? "").trim() === "" ? NaN : Number(v) / 100),
         z.number({ error: "Enter a percentage" }).gt(0, "Must be more than 0%").max(1, "Can't be more than 100%"),
       ),
-      client_name_display: z.enum(["full", "first_last_initial", "initials"]),
     })
     .safeParse(formObject(data));
   if (!parsed.success) return { status: "error", fieldErrors: issuesToFieldErrors(parsed.error) };
