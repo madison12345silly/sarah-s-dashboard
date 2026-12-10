@@ -5,12 +5,12 @@ import type { FormState } from "@/lib/form-state";
 type Action = (prev: FormState, data: FormData) => Promise<FormState>;
 
 export type ClientValues = {
-  first_name: string; last_name: string | null; aliases: string[]; is_active: boolean; location: string;
+  first_name: string; last_name: string | null; display_initials: string | null; aliases: string[]; is_active: boolean; location: string;
   service_start: string | null; service_end: string | null; end_reason: string | null; requires_tricare: boolean;
   weekly_hour_limit: number | null; notes: string | null;
 };
 export const EMPTY_CLIENT: ClientValues = {
-  first_name: "", last_name: null, aliases: [], is_active: true, location: "clinic", service_start: null, service_end: null,
+  first_name: "", last_name: null, display_initials: null, aliases: [], is_active: true, location: "clinic", service_start: null, service_end: null,
   end_reason: null, requires_tricare: false, weekly_hour_limit: null, notes: null,
 };
 
@@ -19,7 +19,8 @@ export function ClientForm({ action, c, submitLabel }: { action: Action; c: Clie
     <ActionForm action={action} className="flex flex-col gap-4">
       <Section title="Client">
         <TextField label="First name" name="first_name" required defaultValue={c.first_name} />
-        <TextField label="Last name" name="last_name" defaultValue={c.last_name} hint="How it shows depends on the name setting (Admin → Settings)." />
+        <TextField label="Last name" name="last_name" defaultValue={c.last_name} hint="Kept private. Schedules and PDFs follow the name setting (Admin → Settings)." />
+        <TextField label="Initials shown" name="display_initials" defaultValue={c.display_initials} hint="The short code on schedules and PDFs, e.g. KaLo. Leave blank and it's filled in for you." />
         <TextField label="Other names" name="aliases" defaultValue={c.aliases.join(", ")} hint="Names used in old sheets or imports, separated by commas." />
         <Checkbox label="Active client" name="is_active" defaultChecked={c.is_active} />
         <SelectField label="Location" name="location" defaultValue={c.location} options={[{ value: "clinic", label: "Clinic" }, { value: "home", label: "Home" }]} />

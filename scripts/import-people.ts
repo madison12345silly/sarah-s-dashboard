@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { buildClients, buildStaff, type Issue, type Overrides } from "../src/lib/import/people";
+import { assignInitials } from "../src/lib/format";
 
 const dir = join(__dirname, "../data-import");
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
@@ -61,11 +62,13 @@ if (dryRun) process.exit(0);
           await db.query("insert into public.credentials (staff_id, type, required, expires_on) values ($1,$2,$3,$4)", [id, c.type, c.required, c.expires_on]);
     }
 
-    for (const c of clients) {
+    // The clinic's short codes (KaLo), unique among active clients.
+    const codes = assignInitials(clients.flatMap((c, i) => (c.is_active ? [{ id: String(i), first: c.first_name, last: c.last_name }] : [])));
+    for (const [idx, c] of clients.entries()) {
       const { rows } = await db.query(
-        `insert into public.clients (first_name, last_name, aliases, is_active, location, service_start, service_end, end_reason, weekly_hour_limit, notes)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
-        [c.first_name, c.last_name, c.aliases, c.is_active, c.location, c.service_start, c.service_end, c.end_reason, c.weekly_hour_limit, c.notes],
+        `insert into public.clients (first_name, last_name, display_initials, aliases, is_active, location, service_start, service_end, end_reason, weekly_hour_limit, notes)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
+        [c.first_name, c.last_name, codes.get(String(idx)) ?? null, c.aliases, c.is_active, c.location, c.service_start, c.service_end, c.end_reason, c.weekly_hour_limit, c.notes],
       );
       for (const s of c.slots) {
         const slot = await db.query(

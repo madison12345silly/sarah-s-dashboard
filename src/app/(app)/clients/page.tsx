@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { nameDisplaySetting } from "@/lib/data/people";
 import { clinicTimeZone } from "@/lib/env";
-import { clientName, dateLabel, hours, time12, todayIn, weekdaysLabel } from "@/lib/format";
+import { clientInitials, clientName, dateLabel, hours, time12, todayIn, weekdaysLabel } from "@/lib/format";
 import { Badge, ButtonLink, EmptyState, ErrorNotice, PageHeader, TableSkeleton } from "@/components/ui";
 import { Grid } from "@/components/grid";
 import { td, tdFirst, th, thFirst } from "@/components/grid-styles";
@@ -39,7 +39,7 @@ async function ClientsTable({ searchParams }: { searchParams: Promise<Search> })
   const supabase = await createClient();
   let query = supabase
     .from("clients")
-    .select("id, first_name, last_name, is_active, location, service_start, service_end, requires_tricare, weekly_hour_limit, client_session_slots(label, default_start, default_end, weekdays, location, is_active, sort)", { count: "exact" })
+    .select("id, first_name, last_name, display_initials, is_active, location, service_start, service_end, requires_tricare, weekly_hour_limit, client_session_slots(label, default_start, default_end, weekdays, location, is_active, sort)", { count: "exact" })
     .order("is_active", { ascending: false })
     .order("first_name")
     .order("last_name", { nullsFirst: true })
@@ -48,12 +48,22 @@ async function ClientsTable({ searchParams }: { searchParams: Promise<Search> })
   if (q) query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,aliases.cs.{"${q}"}`);
   const [{ data, error, count }, mode] = await Promise.all([query, nameDisplaySetting()]);
   const today = todayIn(clinicTimeZone);
+  // Initials must tell active clients apart (they are what schedules and PDFs show).
+  const { data: allActive } = await supabase.from("clients").select("first_name, last_name, display_initials").eq("is_active", true);
+  const initialsCount = new Map<string, number>();
+  for (const c of allActive ?? []) {
+    const k = clientInitials(c.first_name, c.last_name, c.display_initials);
+    initialsCount.set(k, (initialsCount.get(k) ?? 0) + 1);
+  }
 
   const rows = (data ?? []).map((c) => {
     const slots = ((c.client_session_slots ?? []) as Slot[]).sort((a, b) => a.sort - b.sort);
     const active = slots.filter((s) => s.is_active);
     const problems: { tone: "danger" | "warn"; text: string }[] = [];
     if (c.is_active && active.length === 0) problems.push({ tone: "danger", text: "No active session" });
+    const ini = clientInitials(c.first_name, c.last_name, c.display_initials);
+    if (c.is_active && (initialsCount.get(ini) ?? 0) > 1) problems.push({ tone: "danger", text: `Initials ${ini} shared` });
+    else if (c.is_active && ini.length < 2) problems.push({ tone: "warn", text: "Add a last name or initials" });
     if (c.is_active && c.service_end && c.service_end < today) problems.push({ tone: "warn", text: `Service ended ${dateLabel(c.service_end)}` });
     if (c.is_active && c.service_start && c.service_start > today) problems.push({ tone: "warn", text: `Starts ${dateLabel(c.service_start)}` });
     return { ...c, active, problems };
@@ -113,7 +123,7 @@ async function ClientsTable({ searchParams }: { searchParams: Promise<Search> })
                 <tr key={c.id} className={`hover:[&>td]:bg-canvas ${c.is_active ? "" : "text-muted"}`}>
                   <th scope="row" className={`${tdFirst} text-left`}>
                     <Link href={`/clients/${c.id}`} tabIndex={-1} className="text-link underline-offset-2 hover:underline">
-                      {clientName(c.first_name, c.last_name, mode)}
+                      {clientName(c.first_name, c.last_name, mode, c.display_initials)}
                     </Link>
                     {!c.is_active && <span className="ml-1.5"><Badge>Inactive</Badge></span>}
                   </th>

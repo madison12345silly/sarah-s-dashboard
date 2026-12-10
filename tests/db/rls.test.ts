@@ -124,7 +124,8 @@ d("row level security", () => {
   it("formats client names per the display setting", async () => {
     const r = await db.query(`select public.format_client_name('Avery','Lane','full') a,
       public.format_client_name('Avery','Lane','first_last_initial') b, public.format_client_name('Avery','Lane','initials') c,
-      public.format_client_name('Avery',null,'first_last_initial') d`);
-    expect(r.rows[0]).toEqual({ a: "Avery Lane", b: "Avery L.", c: "AL", d: "Avery" });
+      public.format_client_name('Avery',null,'first_last_initial') d, public.format_client_name('Ja''Nae','O''Neil','initials') e,
+      public.format_client_name('Avery','Lane','initials','AvL2') f, public.format_client_name('Avery','Lane','full','AvL2') g`);
+    expect(r.rows[0]).toEqual({ a: "Avery Lane", b: "Avery L.", c: "AvLa", d: "Avery", e: "JaOn", f: "AvL2", g: "Avery Lane" });
   });
 });

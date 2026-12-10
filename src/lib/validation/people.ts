@@ -90,6 +90,10 @@ export const clientSchema = z
   .object({
     first_name: requiredText(60, "First name"),
     last_name: optionalText(60, "Last name"),
+    display_initials: z.preprocess(
+      (v) => (typeof v === "string" ? v.trim() : ""),
+      z.string().regex(/^[A-Za-z0-9.'-]{0,10}$/, "Use up to 10 letters or numbers, no spaces").transform((v) => (v ? v : null)),
+    ),
     aliases,
     is_active: checkbox,
     location: z.enum(["clinic", "home"], { error: "Pick a location" }),
