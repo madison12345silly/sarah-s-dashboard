@@ -5,7 +5,10 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { loadWeek } from "@/lib/data/schedule";
 import { addDays, dayHeader, isIsoDate, isoWeekday, longDate, weekDates } from "@/lib/schedule/dates";
-import { ButtonLink, EmptyState, ErrorNotice, PageHeader, TableSkeleton } from "@/components/ui";
+import { ButtonLink, EmptyState, ErrorNotice, PageHeader, TableSkeleton, buttonClass } from "@/components/ui";
+import { staffInWeek } from "@/lib/schedule/pdf";
+import type { StaffInfo } from "@/lib/schedule/rules";
+import type { GridRow } from "@/lib/schedule/model";
 import { ScheduleGrid } from "../schedule-grid";
 import { saveSessionCell } from "../actions";
 
@@ -37,7 +40,6 @@ async function Week({ params }: { params: PageProps<"/schedule/[weekStart]">["pa
     <div className="flex flex-wrap gap-2">
       <ButtonLink variant="light" href={`/schedule/${prev}`}>← Previous</ButtonLink>
       <ButtonLink variant="light" href={`/schedule/${next}`}>Next →</ButtonLink>
-      {data && <ButtonLink variant="light" href={`/schedule/${weekStart}/pdf`}>Download PDF</ButtonLink>}
     </div>
   );
   if (!data) {
@@ -61,6 +63,7 @@ async function Week({ params }: { params: PageProps<"/schedule/[weekStart]">["pa
         actions={nav}
       />
       <div className="flex flex-col gap-4 p-4 md:p-6">
+        {rows.length > 0 && <PdfDownload weekStart={weekStart} rows={rows} staff={staff} />}
         {!rows.length ? (
           <EmptyState action={<Link href="/clients" className="text-link underline">Open clients</Link>}>No sessions this week. Check that clients have active sessions and service dates.</EmptyState>
         ) : (
@@ -76,5 +79,26 @@ async function Week({ params }: { params: PageProps<"/schedule/[weekStart]">["pa
         )}
       </div>
     </>
+  );
+}
+
+/** Plain GET form, so the download works without JavaScript. */
+function PdfDownload({ weekStart, rows, staff }: { weekStart: string; rows: GridRow[]; staff: StaffInfo[] }) {
+  const people = staffInWeek(rows, staff);
+  return (
+    <form method="get" action={`/schedule/${weekStart}/pdf`} className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3">
+      <div className="flex flex-col gap-1">
+        <label htmlFor="pdf-staff" className="font-semibold">Schedule PDF</label>
+        <select id="pdf-staff" name="staff" defaultValue="" className="rounded-md border border-field bg-surface px-3 py-1.5">
+          <option value="">Whole team (one table)</option>
+          <option value="all">Every RBT (one page each)</option>
+          <optgroup label="One RBT">
+            {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </optgroup>
+        </select>
+      </div>
+      <button type="submit" className={buttonClass("primary")}>Download PDF</button>
+      <p className="text-sm text-muted">Clients are shown by code only. Send it only to clinic staff.</p>
+    </form>
   );
 }
