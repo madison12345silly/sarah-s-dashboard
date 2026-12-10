@@ -47,73 +47,49 @@ d("row level security", () => {
     });
   });
 
-  it("staff see only their own staff row and credentials", async () => {
-    await as(db, staffA, async () => {
-      const r = await db.query(`select id from public.staff`);
-      expect(r.rows.map((x) => x.id)).toEqual([staffIdA]);
-      expect(await count(`select count(*) n from public.credentials`)).toBe(1);
-      expect(await count(`select count(*) n from public.credentials where staff_id = $1`, [staffIdB])).toBe(0);
+  // The dashboard is admin-only (owner decision 2026-12-11): every other login sees and changes nothing.
+  const tables = () =>
+    db.query(`select tablename from pg_tables where schemaname = 'public' order by 1`).then((r) => r.rows.map((x) => x.tablename as string));
+
+  it.each([
+    ["an RBT linked to a staff record", () => staffA],
+    ["a scheduler", () => scheduler],
+    ["an unlinked staff login", () => unlinked],
+  ])("%s reads nothing in any table, not even their own profile", async (_, who) => {
+    const list = await tables();
+    await as(db, who(), async () => {
+      for (const t of list) expect(await count(`select count(*) n from public.${t}`), t).toBe(0);
+      expect((await db.query(`select public.is_admin() a`)).rows[0].a).toBe(false);
     });
   });
 
-  it("staff cannot read any client or session slot", async () => {
-    await as(db, staffA, async () => {
-      expect(await count(`select count(*) n from public.clients`)).toBe(0);
-      expect(await count(`select count(*) n from public.client_session_slots`)).toBe(0);
-    });
-  });
-
-  it("an unlinked staff login sees no staff at all", async () => {
-    await as(db, unlinked, async () => {
-      expect(await count(`select count(*) n from public.staff`)).toBe(0);
-    });
-  });
-
-  it("staff cannot edit their own staff row", async () => {
-    await as(db, staffA, async () => {
-      const r = await db.query(`update public.staff set max_weekly_hours = 80 where id = $1`, [staffIdA]);
-      expect(r.rowCount).toBe(0);
-    });
-  });
-
-  it("staff cannot raise their own role or relink themselves", async () => {
-    await as(db, staffA, async () => {
-      const r = await db.query(`update public.profiles set role = 'admin' where user_id = $1`, [staffA]);
-      expect(r.rowCount).toBe(0);
-      const r2 = await db.query(`update public.profiles set staff_id = $2 where user_id = $1`, [staffA, staffIdB]);
-      expect(r2.rowCount).toBe(0);
-    });
-    const after = await db.query(`select role from public.profiles where user_id = $1`, [staffA]);
-    expect(after.rows[0].role).toBe("staff");
-  });
-
-  it("schedulers cannot raise their own role either", async () => {
-    await as(db, scheduler, async () => {
-      const r = await db.query(`update public.profiles set role = 'admin' where user_id = $1`, [scheduler]);
-      expect(r.rowCount).toBe(0);
-    });
-  });
-
-  it("schedulers see all staff and clients but never certification numbers or full birthdates", async () => {
-    await as(db, scheduler, async () => {
-      expect(await count(`select count(*) n from public.staff`)).toBe(2);
-      expect(await count(`select count(*) n from public.clients`)).toBe(1);
-      expect(await count(`select count(*) n from public.staff_private`)).toBe(0);
-      const r = await db.query(`update public.staff_private set cert_number = 'Y' where staff_id = $1`, [staffIdA]);
-      expect(r.rowCount).toBe(0);
-    });
-  });
-
-  it("schedulers can edit staff and clients but not settings or roles", async () => {
-    await as(db, scheduler, async () => {
-      expect((await db.query(`update public.clients set notes = 'n' where id = $1`, [clientId])).rowCount).toBe(1);
-      expect((await db.query(`update public.staff set notes = 'n' where id = $1`, [staffIdA])).rowCount).toBe(1);
+  it.each([
+    ["an RBT", () => staffA],
+    ["a scheduler", () => scheduler],
+  ])("%s changes nothing", async (_, who) => {
+    await as(db, who(), async () => {
+      const uid = who();
+      expect((await db.query(`update public.staff set max_weekly_hours = 80 where id = $1`, [staffIdA])).rowCount).toBe(0);
+      expect((await db.query(`update public.clients set notes = 'n' where id = $1`, [clientId])).rowCount).toBe(0);
       expect((await db.query(`update public.settings set attendance_goal = 0.5`)).rowCount).toBe(0);
-      expect((await db.query(`update public.profiles set role = 'scheduler' where user_id = $1`, [staffA])).rowCount).toBe(0);
+      expect((await db.query(`update public.profiles set role = 'admin' where user_id = $1`, [uid])).rowCount).toBe(0);
+      expect((await db.query(`delete from public.staff`)).rowCount).toBe(0);
+      await db.query("savepoint s");
+      await expect(db.query(`insert into public.clients (first_name) values ('Sneaky')`)).rejects.toThrow(/row-level security/);
+      await db.query("rollback to savepoint s");
     });
+    const after = await db.query(`select role from public.profiles where user_id = $1`, [who()]);
+    expect(after.rows[0].role).not.toBe("admin");
   });
 
-  it("admins can read certification numbers and manage roles", async () => {
+  it("every public table has the admin-only policy", async () => {
+    const r = await db.query(`select t.tablename from pg_tables t where t.schemaname = 'public'
+      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t.tablename
+                      and p.policyname = 'admin_only' and p.permissive = 'RESTRICTIVE')`);
+    expect(r.rows).toEqual([]);
+  });
+
+  it("admins can read certification numbers, manage access and change settings", async () => {
     await as(db, admin, async () => {
       expect(await count(`select count(*) n from public.staff_private`)).toBe(2);
       expect((await db.query(`update public.profiles set role = 'scheduler' where user_id = $1`, [staffA])).rowCount).toBe(1);
@@ -134,10 +110,7 @@ d("row level security", () => {
     expect(r.rows.map((x) => x.j).join()).not.toContain("secret-note-value");
   });
 
-  it("only admins read the audit log", async () => {
-    await as(db, scheduler, async () => {
-      expect(await count(`select count(*) n from public.audit_log`)).toBe(0);
-    });
+  it("admins read the audit log", async () => {
     await as(db, admin, async () => {
       expect(await count(`select count(*) n from public.audit_log`)).toBeGreaterThan(0);
     });

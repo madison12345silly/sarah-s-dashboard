@@ -13,18 +13,11 @@ export type NavItem = {
 };
 export type NavGroup = { label: string; items: NavItem[] };
 
-const M: Role[] = ["admin", "scheduler"];
+// The dashboard is for the clinic administrator only (owner decision, 2026-12-11).
 const A: Role[] = ["admin"];
-const S: Role[] = ["staff"];
+const M = A;
 
 export const NAV: NavGroup[] = [
-  {
-    label: "My work",
-    items: [
-      { href: "/my-schedule", label: "My schedule", roles: S, phase: 4, summary: "Your sessions for the week, readable on a phone." },
-      { href: "/my-time-off", label: "My time off", roles: S, phase: 3, summary: "Your time off and requests, with a form to ask for more." },
-    ],
-  },
   {
     label: "Operations",
     items: [
@@ -32,7 +25,7 @@ export const NAV: NavGroup[] = [
       { href: "/coverage", label: "Daily coverage", roles: M, phase: 3, summary: "Who is where in each block today, and which sessions have no RBT." },
       { href: "/schedule", label: "Weekly schedule", roles: M, phase: 2, preview: true, summary: "Build a week from the A/B template and assign RBTs to each session." },
       { href: "/adjustments", label: "Adjustments", roles: M, phase: 3, summary: "One-off changes to this week's schedule." },
-      { href: "/time-off", label: "Staff time off", roles: M, phase: 3, summary: "Time off, requests to approve, and staff attendance codes." },
+      { href: "/time-off", label: "Staff time off", roles: M, phase: 3, summary: "Staff time off and attendance codes, entered by the administrator." },
       { href: "/calendar", label: "Clinic calendar", roles: M, phase: 3, summary: "Holidays and closures. 2026 dates are already loaded." },
     ],
   },
@@ -71,6 +64,6 @@ export function findNavItem(href: string): NavItem | undefined {
   return NAV.flatMap((g) => g.items).find((i) => i.href === href);
 }
 
-export function homeFor(role: Role): string {
-  return role === "staff" ? "/my-schedule" : "/staff";
+export function homeFor(): string {
+  return "/schedule";
 }

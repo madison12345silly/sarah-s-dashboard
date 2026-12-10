@@ -199,3 +199,13 @@ This replaces the earlier "one neutral palette plus one accent / no decoration" 
 - **Kept:** schedules, tables and reports stay on white or pale blush with dark text. The colors for missing coverage, conflicts and staff who are out stay different from the brand pinks, so a problem never blends into the theme. Animations turn off when the device is set to reduce motion. WCAG AA contrast still applies.
 
 App name (owner request, 2026-12-10): the app is called **Sarah's Dashboard**. The name is set in `src/theme.ts`.
+
+## Access change (owner decision, 2026-12-11): administrator only
+
+The dashboard is only for Sarah, the clinic administrator. RBTs and other staff do not sign in. This replaces the three roles under "Users and permissions":
+- Only accounts with the admin role can read or change anything. The database enforces this with a restrictive `admin_only` policy on every table (`supabase/migrations/20261211000100_admin_only.sql`), and any other login is signed out with a message.
+- Admins can invite another administrator (for example, a backup) and remove access. There is no role picker.
+- **Phase 3:** staff time off is entered by the administrator. Staff time-off *requests with approval* are dropped, since staff have no login.
+- Scheduler and admin are the same person, so there is no separate scheduler role.
+- **Phase 4:** the staff "My Schedule" view is dropped. **Phase 2** adds a downloadable PDF of the weekly schedule table instead (whole team, or one RBT), for Sarah to send to staff.
+- The RLS tests now check that RBT, scheduler and unlinked logins read nothing in any table and change nothing, and that every table has the admin-only policy.

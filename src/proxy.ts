@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/login", "/auth/confirm", "/forgot-password"];
+const PUBLIC_PATHS = ["/login", "/auth/confirm", "/forgot-password", "/auth/signout"];
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to /login.
 // Authorization itself is enforced by RLS and by checks in each page and action.

@@ -11,7 +11,7 @@ export default function LoginPage() {
       <Suspense>
         <LoginForm />
       </Suspense>
-      <p className="mt-6 border-t border-line pt-4 text-muted">Accounts are created by an admin. Ask them for an invite.</p>
+      <p className="mt-6 border-t border-line pt-4 text-muted">Only the clinic administrator signs in here.</p>
     </AuthCard>
   );
 }

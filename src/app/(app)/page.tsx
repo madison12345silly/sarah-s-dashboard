@@ -12,6 +12,6 @@ export default function Home() {
 }
 
 async function GoHome(): Promise<null> {
-  const user = await getCurrentUser();
-  redirect(homeFor(user.role));
+  await getCurrentUser();
+  redirect(homeFor());
 }

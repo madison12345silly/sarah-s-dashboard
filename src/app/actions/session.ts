@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
 import type { FormState } from "@/lib/form-state";
+import { ADMIN_ONLY_MESSAGE } from "@/lib/messages";
 
 const loginSchema = z.object({
   email: z.email("Enter a valid email address"),
@@ -18,6 +19,12 @@ export async function signIn(_: FormState, data: FormData): Promise<FormState> {
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // Same message for unknown email and wrong password.
   if (error) return { status: "error", message: "That email and password don't match. Try again or reset your password." };
+  // Admin-only dashboard. RLS returns no profile to anyone else, so this also covers accounts with no profile.
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (isAdmin !== true) {
+    await supabase.auth.signOut();
+    return { status: "error", message: ADMIN_ONLY_MESSAGE };
+  }
   redirect(safeNext(data.get("next")));
 }
 
@@ -42,7 +49,7 @@ export async function setPassword(_: FormState, data: FormData): Promise<FormSta
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed.error) };
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return { status: "error", message: "Couldn't set the password. Your link may have expired; ask an admin for a new invite." };
+  if (error) return { status: "error", message: "Couldn't set the password. Your link may have expired; ask for a new invite." };
   redirect("/");
 }
 

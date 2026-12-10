@@ -30,10 +30,11 @@ their role in the app. Treat them as admins and list them here too.
 
 ## How the app protects data
 
-- **Row Level Security does the enforcement.** Every table has RLS turned on, and the signed-out
-  role can read nothing. Staff see only their own row and schedule. Schedulers see staff and
-  clients but never certification numbers or full birthdates. The UI hides things as well, but the
-  database is what enforces it. `tests/db/rls.test.ts` tests these rules.
+- **Administrator only.** The clinic administrator, who also does the scheduling, is the only kind
+  of user. RBTs and other staff have no logins; they get their schedules as PDFs the administrator
+  sends. Every table has RLS on plus a restrictive `admin_only` policy, so the signed-out role and
+  any non-admin login can read and change nothing. The database enforces this, not just the
+  screens, and `tests/db/rls.test.ts` tests it.
 - **No public pages** except sign-in, password reset and the email link handler. Public sign-up is
   off: accounts exist only by admin invite.
 - **There must always be an admin.** The database refuses to demote the last one.
@@ -41,6 +42,9 @@ their role in the app. Treat them as admins and list them here too.
 - **No client data in logs.** Database error text is never shown or logged; the app maps errors to
   plain messages. Don't add `console.log` calls that print rows, and don't add analytics.
 - **Client name display** (Settings) can be set to initials for screens that others might see.
+- **Downloaded schedule PDFs contain client names** (in the display format chosen in Settings).
+  Send them only through channels approved for client information, and only to the RBTs who need
+  them. Once a PDF leaves the app, the app can't protect it.
 
 ## Data files
 

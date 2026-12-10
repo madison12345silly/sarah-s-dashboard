@@ -9,43 +9,43 @@ import { formObject, issuesToFieldErrors } from "@/lib/validation/people";
 import type { FormState } from "@/lib/form-state";
 
 const denied: FormState = { status: "error", message: "Only admins can do this." };
-const role = z.enum(["admin", "scheduler", "staff"], { error: "Pick a role" });
-const staffLink = z.preprocess((v) => (v ? v : null), z.uuid().nullable());
 
+// Admin-only dashboard: every login is an administrator. There is no role to pick.
 export async function inviteUser(_: FormState, data: FormData): Promise<FormState> {
   if ((await getCurrentUser()).role !== "admin") return denied;
   const parsed = z
-    .object({ email: z.preprocess((v) => String(v ?? "").trim().toLowerCase(), z.email("Enter a valid email address")), role, staff_id: staffLink })
+    .object({ email: z.preprocess((v) => String(v ?? "").trim().toLowerCase(), z.email("Enter a valid email address")) })
     .safeParse(formObject(data));
   if (!parsed.success) return { status: "error", fieldErrors: issuesToFieldErrors(parsed.error) };
 
   // The service-role client is used only for the auth invite itself; the role is set below as the admin, through RLS.
   const { data: invited, error } = await createAdminClient().auth.admin.inviteUserByEmail(parsed.data.email, { redirectTo: `${siteUrl}/set-password` });
-  if (error) {
-    const exists = /already|registered|exists/i.test(error.message);
-    return { status: "error", fieldErrors: exists ? { email: "This email already has an account. Change its role in the list below." } : undefined, message: exists ? undefined : "The invite couldn't be sent. Check the email settings and try again." };
-  }
   const supabase = await createClient();
-  const { error: upd } = await supabase.from("profiles").update({ role: parsed.data.role, staff_id: parsed.data.staff_id }).eq("user_id", invited.user.id);
-  if (upd) return { status: "error", message: upd.code === "23505" ? "That staff member is already linked to another login." : "Invite sent, but the role couldn't be saved. Set it in the list below." };
+  if (error) {
+    if (!/already|registered|exists/i.test(error.message)) return { status: "error", message: "The invite couldn't be sent. Check the email settings and try again." };
+    // An existing account whose access was removed: give it back. They sign in with their old password or reset it.
+    const { data: back, error: e2 } = await supabase.from("profiles").update({ role: "admin" }).eq("email", parsed.data.email).select("user_id").maybeSingle();
+    if (e2 || !back) return { status: "error", message: "That email has an account, but access couldn't be restored. Try again." };
+    refresh();
+    return { status: "ok", message: `Access restored for ${parsed.data.email}. They can sign in, or reset their password.`, savedAt: Date.now() };
+  }
+  const { error: upd } = await supabase.from("profiles").update({ role: "admin", staff_id: null }).eq("user_id", invited.user.id);
+  if (upd) return { status: "error", message: "Invite sent, but access couldn't be granted. Try sending it again." };
   refresh();
   return { status: "ok", message: `Invite sent to ${parsed.data.email}`, savedAt: Date.now() };
 }
 
-export async function updateUser(userId: string, _: FormState, data: FormData): Promise<FormState> {
-  if ((await getCurrentUser()).role !== "admin") return denied;
-  const parsed = z.object({ role, staff_id: staffLink }).safeParse(formObject(data));
-  if (!parsed.success) return { status: "error", fieldErrors: issuesToFieldErrors(parsed.error) };
+/** Takes away dashboard access (the account stays, with a role that RLS gives nothing). */
+export async function removeAccess(userId: string): Promise<FormState> {
+  const me = await getCurrentUser();
+  if (me.role !== "admin") return denied;
+  if (userId === me.id) return { status: "error", message: "You can't remove your own access." };
   const supabase = await createClient();
-  const { data: row, error } = await supabase.from("profiles").update(parsed.data).eq("user_id", userId).select("user_id").maybeSingle();
-  if (error) {
-    if (/At least one admin/.test(error.message)) return { status: "error", fieldErrors: { role: "The clinic needs at least one admin" } };
-    if (error.code === "23505") return { status: "error", fieldErrors: { staff_id: "Already linked to another login" } };
-    return { status: "error", message: "Couldn't save. Try again." };
-  }
+  const { data: row, error } = await supabase.from("profiles").update({ role: "staff", staff_id: null }).eq("user_id", userId).select("user_id").maybeSingle();
+  if (error) return { status: "error", message: /At least one admin/.test(error.message) ? "The dashboard needs at least one administrator." : "Couldn't remove access. Try again." };
   if (!row) return denied;
   refresh();
-  return { status: "ok", message: "Saved", savedAt: Date.now() };
+  return { status: "ok", message: "Access removed", savedAt: Date.now() };
 }
 
 export async function saveSettings(_: FormState, data: FormData): Promise<FormState> {
