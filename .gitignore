@@ -1,0 +1,6 @@
+node_modules/
+.next/
+.env*
+!.env.example
+# Real client data never goes in git
+data-import/
