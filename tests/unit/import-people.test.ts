@@ -158,3 +158,12 @@ describe("buildClients", () => {
     expect(issues.some((i) => i.subject === "Nobody" && /isn't in the Client tracker/.test(i.message))).toBe(true);
   });
 });
+
+describe("staffNotInTraining override", () => {
+  const schedule = sheet(SCHED_STAFF_H, [["Yes", "Di", "RBT", ...Y5, "No", "", "", "Yes", "Yes", "Yes", "No", "Yes", "No"]]);
+  const tracker = sheet(TRACK_STAFF_H, [["", "", "Jan 2, 2025", "Di", "", "RBT", "", "", "n/a", "", "", "", "Full Time", "Active", "", "", "", ""]]);
+  it("keeps the sheet's training flag unless the person is cleared", () => {
+    expect(buildStaff(schedule, tracker, {}).staff[0].exclude_while_training).toBe(true);
+    expect(buildStaff(schedule, tracker, { staffNotInTraining: ["Di"] }).staff[0].exclude_while_training).toBe(false);
+  });
+});

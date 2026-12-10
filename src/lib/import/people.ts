@@ -11,6 +11,8 @@ export type Overrides = {
   staffTrackerDisplayName?: Record<string, string>;
   /** Schedule "Staff" names whose availability is set per date (hourly). */
   staffAvailabilityByDate?: string[];
+  /** Schedule "Staff" names marked "Exclude while training" in the sheet who are cleared to take sessions. */
+  staffNotInTraining?: string[];
   /** Schedule "Clients" session name → Client tracker name, for rows with a blank or wrong "Attendance Log Name". */
   clientSessionToTracker?: Record<string, string>;
   /** Year assumed for dates typed without one, like "10/28". */
@@ -251,7 +253,7 @@ export function buildStaff(schedule: Sheet, tracker: Sheet, o: Overrides = {}) {
       can_home: yes(s?.["Can Home?"]),
       tricare_certified: yes(s?.["Tricare certified?"]),
       on_call_eligible: yes(s?.["On Call Eligible"]),
-      exclude_while_training: yes(s?.["Exclude while training"]),
+      exclude_while_training: yes(s?.["Exclude while training"]) && !o.staffNotInTraining?.includes(schedName),
       availability_mode: s && o.staffAvailabilityByDate?.includes(schedName) ? "hourly_by_date" : "standard",
       birthday_month: bday?.month ?? null,
       birthday_day: bday?.day ?? null,

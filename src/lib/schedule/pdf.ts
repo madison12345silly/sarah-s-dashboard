@@ -86,7 +86,7 @@ function teamPages(w: Writer, f: Fonts, week: PdfWeek, rows: GridRow[], staff: M
     if (w.y - bandH - rowH < M) header();
     w.y -= bandH;
     w.rect(M, w.y, W - 2 * M, bandH, BAND);
-    w.text(`${block.label} sessions`, M + 5, w.y + 5, 9, f.bold, MUTED);
+    w.text(`${block.label}`, M + 5, w.y + 5, 9, f.bold, MUTED);
     for (const r of inBlock) {
       if (w.y - rowH < M) header();
       w.y -= rowH;

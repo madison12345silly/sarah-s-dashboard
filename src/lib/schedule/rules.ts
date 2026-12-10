@@ -46,9 +46,9 @@ export type Reason =
   | { code: "over_max"; text: string };
 
 export const BLOCKS = [
-  { key: "am", label: "AM", start: "08:00", end: "12:00" },
-  { key: "midday", label: "Midday", start: "12:00", end: "15:00" },
-  { key: "pm", label: "PM", start: "15:00", end: "23:59" },
+  { key: "am", short: "AM", label: "AM (usually 8-12)", start: "08:00", end: "12:00" },
+  { key: "midday", short: "midday", label: "Midday (usually 1-3)", start: "12:00", end: "15:00" },
+  { key: "pm", short: "PM", label: "PM (usually 3-5)", start: "15:00", end: "23:59" },
 ] as const;
 export type BlockKey = (typeof BLOCKS)[number]["key"];
 
@@ -90,7 +90,7 @@ export function reasonsFor(session: SessionInfo, staff: StaffInfo, others: Sessi
   if (!staff.worksWeekdays.includes(session.weekday)) r.push({ code: "not_working_day", text: `${staff.name} doesn't work ${DAY_NAMES[session.weekday]}s` });
   const missing = blocksOf(session).filter((b) => !staff[b]);
   if (missing.length)
-    r.push({ code: "block_unavailable", text: `${staff.name} isn't available ${missing.map((b) => BLOCKS.find((x) => x.key === b)!.label).join(" or ")}` });
+    r.push({ code: "block_unavailable", text: `${staff.name} isn't available ${missing.map((b) => BLOCKS.find((x) => x.key === b)!.short).join(" or ")}` });
   if (session.location === "home" && !staff.canHome) r.push({ code: "needs_home", text: `${staff.name} doesn't do home sessions` });
   if (session.requiresTricare && !staff.tricare) r.push({ code: "needs_tricare", text: `Needs a Tricare-certified RBT` });
 
